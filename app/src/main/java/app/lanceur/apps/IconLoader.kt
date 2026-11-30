@@ -5,7 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -91,10 +95,10 @@ class IconLoader(context: Context) {
         val info = launcherApps.getShortcuts(query, user)?.firstOrNull() ?: return null
         val density = appContext.resources.displayMetrics.densityDpi
         val current = style
-        if (current.shape == IconShape.SYSTEM && !current.themed) {
-            return launcherApps.getShortcutBadgedIconDrawable(info, density)?.toBitmap(sizePx, sizePx)?.asImageBitmap()
-        }
-        val icon = launcherApps.getShortcutIconDrawable(info, density) ?: return null
+        val raw = launcherApps.getShortcutIconDrawable(info, density) ?: return null
+        // Onglets Firefox : image carrée simple ; on l'enveloppe comme Android le fait pour les vieilles icônes d'appli
+        val icon = raw as? AdaptiveIconDrawable
+            ?: AdaptiveIconDrawable(ColorDrawable(Color.WHITE), InsetDrawable(raw, AdaptiveIconDrawable.getExtraInsetFraction()))
         val bitmap = IconRenderer.render(icon, current.shape, if (current.themed) themedColors() else null, sizePx)
         val badged = if (user == Process.myUserHandle()) bitmap
         else appContext.packageManager.getUserBadgedIcon(BitmapDrawable(appContext.resources, bitmap), user).toBitmap(sizePx, sizePx)
